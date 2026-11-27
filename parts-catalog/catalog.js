@@ -74,9 +74,34 @@ function indexPrices(text) {
   }
   return {prices, omitted: omittedColumns(cells, header, priceKeys)};
 }
-function convert(text, priceText) {
+function indexShopExport(text) {
+  const [cells, ...rows] = parseCSV(text);
+  const header = (cells || []).map(cell => cell.trim().toLowerCase());
+  const handleColumns = header.flatMap((name,i) => ["url handle","handle"].includes(name) ? [i] : []);
+  const skuColumns = header.flatMap((name,i) => ["sku","variant sku"].includes(name) ? [i] : []);
+  if (handleColumns.length !== 1 || skuColumns.length !== 1) {
+    throw Error("기존 상품 CSV에 URL handle과 SKU 열이 하나씩 필요합니다. 이전 양식의 Handle과 Variant SKU도 쓸 수 있습니다.");
+  }
+  if (!rows.length) throw Error("기존 상품 CSV에 상품 행이 없습니다.");
+  const handles = new Set(), skus = new Set();
+  const titleColumn = header.indexOf("title");
+  for (const [i,row] of rows.entries()) {
+    const where = "기존 상품 CSV의 " + (i+1) + "번째 데이터 행에서 ";
+    if (row.length !== header.length) throw Error(where + "열 개수를 확인하세요.");
+    const handle = row[handleColumns[0]].trim();
+    if (handle) handles.add(handle.toLowerCase());
+    else if (!handles.size || (titleColumn !== -1 && row[titleColumn].trim())) {
+      throw Error(where + "URL 핸들을 확인하세요.");
+    }
+    const sku = row[skuColumns[0]].trim();
+    if (sku) skus.add(sku);
+  }
+  return {handles, skus};
+}
+function convert(text, priceText, shopText) {
   const priceTable = priceText == null ? null : indexPrices(priceText);
   const prices = priceTable?.prices;
+  const shop = shopText == null ? null : indexShopExport(shopText);
   const [cells, ...rows] = parseCSV(text);
   const header = catalogHeader(cells, required.slice(0,3));
   if (!prices && !header.includes("price_krw")) throw Error("품목표에 원화 판매가 열이 없습니다. 별도 가격표 CSV를 선택하면 변환합니다.");
@@ -94,6 +119,9 @@ function convert(text, priceText) {
     if (rows[i].length !== header.length) reasons.push("열 개수 확인");
     if (!/^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/.test(r.sku)) reasons.push("SKU 형식 확인");
     if (counts.get(key)>1) reasons.push("중복 SKU 전체 보류");
+    const handle = "part-" + key;
+    if (shop?.skus.has(r.sku)) reasons.push("기존 상품과 SKU가 같음");
+    if (shop?.handles.has(handle)) reasons.push("기존 상품과 URL 핸들이 같음");
     if (!ko) reasons.push("한글 품명 검토");
     if (!r.spec || /[\r\n\t]/.test(r.spec) || /^[=+\-@]/.test(r.spec)) reasons.push("규격 확인");
     if (r.vendor && (/[\r\n\t]/.test(r.vendor) || /^[=+\-@]/.test(r.vendor))) reasons.push("공급사명 확인");
@@ -101,6 +129,7 @@ function convert(text, priceText) {
       const entries = prices.get(key);
       if (!entries) reasons.push("가격표에 품번 없음");
       else if (entries.length !== 1) reasons.push("가격표에 같은 품번이 여러 번 있음");
+      else if (entries[0].sku !== r.sku) reasons.push("가격표 품번의 대소문자가 다름");
       else {
         const price = entries[0].price;
         if (!/^[1-9]\d{0,9}$/.test(price)) reasons.push("가격표의 원화 판매가 확인");
@@ -111,7 +140,7 @@ function convert(text, priceText) {
     if (!prices && !/^[1-9]\d{0,9}$/.test(r.price_krw)) reasons.push("원화 판매가 확인");
     if (reasons.length) review.push([i+1,r.sku,reasons.join(" / ")]);
     else {
-      const row = [ko+" "+r.spec,"part-"+key,r.sku,"Title","Default Title",r.price_krw];
+      const row = [ko+" "+r.spec,handle,r.sku,"Title","Default Title",r.price_krw];
       if (withVendor) row.push(r.vendor);
       output.push([...row, "false", "draft"]);
     }
