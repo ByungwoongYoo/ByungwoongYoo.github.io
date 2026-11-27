@@ -4,10 +4,11 @@
 <link rel="icon" href="data:,"><title>주문 취소 범위 확인 · Order scope</title>
 <style>
 :root{font:16px/1.55 "Segoe UI",system-ui,sans-serif;color:#182a2d;background:#f5f6f1;color-scheme:light}*{box-sizing:border-box}body{margin:0}main{max-width:800px;margin:auto;padding:24px clamp(16px,5vw,48px) 48px}nav{display:flex;justify-content:flex-end;gap:6px}button,select{font:inherit;color:inherit}button{padding:4px 10px;border:0;border-radius:4px;background:transparent;cursor:pointer}button[aria-pressed=true]{background:#dce5df;font-weight:650}button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #226751;outline-offset:3px}h1{margin:28px 0 12px;font-size:clamp(32px,6vw,48px);line-height:1.12;letter-spacing:-.04em}h2{font-size:19px;margin:0 0 8px}p{margin:0 0 14px}section{margin:20px 0;padding:clamp(16px,4vw,26px);border:1px solid #cad5d0;border-radius:8px;background:#fff}blockquote{margin:0;font-size:1.15rem}fieldset{display:grid;grid-template-columns:2fr 1fr 1.4fr;gap:12px;border:0;padding:0;margin:12px 0 22px}label{font-weight:650;display:grid;gap:6px}select{border:1px solid #91a39b;border-radius:5px;background:white;padding:8px;width:100%}.decision{font-size:1.05em;padding:13px 16px;background:#fcf0dc;border-left:4px solid #936117}.decision[data-code=matches]{background:#e6f4ed;border-color:#2a674e}a{color:#195c54}summary{cursor:pointer;font-weight:650}details p{margin:12px 0 0}small{display:block;color:#405650;margin-top:15px}html[lang=ko] [lang=en],html[lang=en] [lang=ko]{display:none}@media(max-width:640px){fieldset{grid-template-columns:1fr}main{padding-top:12px}h1{margin-top:18px}}
+.store-setting{grid-column:1 / -1}
 </style></head><body><main>
 <nav aria-label="Language"><button type="button" lang="ko-KR" id="ko" aria-pressed="true">한국어</button><button type="button" lang="en-US" id="en" aria-pressed="false">English</button></nav>
 <h1><span lang="ko">주문 취소 범위 확인</span><span lang="en">Check a cancellation before it goes through</span></h1>
-<p><span lang="ko">한 주문에 같은 머그가 두 줄로 담겼습니다. 담당자의 선택을 바꿔 고객 요청과 대조해 보세요.</span><span lang="en">The same mug appears on two lines of an order. Change the operator’s selection to see whether it matches the customer’s request.</span></p>
+<p><span lang="ko">이미 결제한 주문에 같은 머그가 두 줄로 담겼습니다. 담당자의 선택과 환불 방식을 바꿔 고객 요청과 대조해 보세요.</span><span lang="en">The same mug appears on two lines of a paid order. Change the operator’s selection and the refund behavior to see whether the edit matches the request.</span></p>
 <section><h2><span lang="ko">고객 요청</span><span lang="en">Customer request</span></h2>
 <blockquote><span lang="ko">“선물 포장한 머그 두 개 중 하나만 취소해 주세요. 일반 포장 머그 두 개는 그대로 두고, 환불은 잠시 보류해 주세요.”</span><span lang="en">“Please cancel one of the two gift-wrapped mugs. Keep both mugs in plain packaging, and hold off on the refund for now.”</span></blockquote></section>
 <section><h2><span lang="ko">담당자가 선택한 처리</span><span lang="en">Operator’s selection</span></h2>
@@ -15,13 +16,16 @@
 <label><span lang="ko">품목</span><span lang="en">Order line</span><select id="item"><option value="plain" data-en="Plain packaging">일반 포장 머그</option><option value="gift" data-en="Gift-wrapped">선물 포장 머그</option></select></label>
 <label><span lang="ko">취소 수량</span><span lang="en">Quantity to cancel</span><select id="qty"><option>1</option><option>2</option></select></label>
 <label><span lang="ko">환불</span><span lang="en">Refund</span><select id="refund"><option value="none" data-en="Hold refund">환불 보류</option><option value="partial" data-en="Issue a partial refund">부분 환불</option></select></label>
+<label class="store-setting"><span lang="ko">수량을 줄일 때 적용되는 환불 방식</span><span lang="en">Refund behavior when quantity decreases</span>
+<select id="handling"><option value="unknown" data-en="Setting unknown" selected>설정 확인 전</option><option value="automatic" data-en="Refund the difference automatically">차액 자동 환불</option><option value="separate" data-en="Handle refunds separately">환불 별도 처리</option></select></label>
 </fieldset><div role="status" aria-live="polite" class="decision" id="decision"></div>
 <small><span lang="ko">가상 주문입니다. 선택은 이 브라우저에서만 비교합니다.</span><span lang="en">This is a sample order. All comparisons run in your browser.</span></small></section>
 <details><summary><span lang="ko">이 사례를 만든 이유</span><span lang="en">Why these checks matter</span></summary>
+<p><span lang="ko">Order Editing에서는 고객이 수량을 줄여 주문 금액이 낮아지면 변경 사항을 저장할 때 차액을 자동 환불합니다. Cleverific에서는 담당자가 저장 전에 이번 변경의 자동 환불을 끌 수 있습니다.</span><span lang="en">In Order Editing, when a shopper saves a quantity change that lowers the order total, the app automatically issues a refund for the difference. In Cleverific, the operator can turn off automatic refunds for that edit before saving.</span> <a href="https://docs.orderediting.com/en/articles/14153541-order-downgrades"><span lang="ko">Order Editing 수량 변경 안내</span><span lang="en">Order Editing quantity changes</span></a> · <a href="https://support.cleverific.com/preventing-cleverific-from-automatically-issuing-a-refund-u0zvj"><span lang="ko">Cleverific 환불 설정</span><span lang="en">Cleverific refund setting</span></a></p>
 <p><span lang="ko">2021년 Square 판매자는 잘못된 품목을 취소한 뒤 복구 방법을 물었습니다. 고객 요청에 따라 환불은 보류한 상태였습니다. 당시 담당자는 새 주문을 만드는 방법을 안내했습니다. 위 머그 예시는 이 제보를 바탕으로 만든 별도의 가상 주문입니다.</span><span lang="en">In 2021, a Square seller asked how to restore items they had cancelled by mistake. The customer had asked them to hold the refund. A community moderator suggested creating a new order. The mug order above is fictional.</span> <a href="https://community.squareup.com/t5/Archived-Discussions-Read-Only/Cancelling-Items-In-Online-Order/m-p/259461/highlight/true"><span lang="ko">판매자 제보</span><span lang="en">Seller report</span></a></p>
 <p><span lang="ko">다른 판매자는 WooCommerce의 PayPal 결제 플러그인에서 부분 환불 후 주문 상태가 ‘환불됨’으로 바뀌고 고객에게 메일이 발송됐다고 보고했습니다. 판매자는 PayPal에서 전액이 환불되지는 않았다고 확인했습니다. 고객에게 안내할 환불액은 결제사 거래 기록에서 확인하세요.</span><span lang="en">A WooCommerce seller issued a partial refund through a PayPal plugin. The seller reported that the order was marked “Refunded” and an email was sent to the customer. The seller said PayPal had not refunded the full amount. Check the payment record before telling the customer how much was refunded.</span> <a href="https://wordpress.org/support/topic/partial-refund-causes-full-refund/"><span lang="ko">판매자 제보</span><span lang="en">Seller report</span></a> · <a href="https://woocommerce.com/document/woocommerce-refunds/"><span lang="ko">WooCommerce 환불 안내</span><span lang="en">WooCommerce refund guide</span></a></p>
 </details></main>
-<script src="line_scope.js"></script><script>
+<script src="line_scope.js?v=b98069710078"></script><script>
 const select=id=>document.getElementById(id);
 const order={id:"demo",version:1,line_items:[{uid:"gift",quantity:"2"},{uid:"plain",quantity:"2"}]};
 const approval={orderId:"demo",version:1,lines:[{uid:"gift",quantity:1}],refund:"none"};
@@ -30,10 +34,12 @@ const messages={
  line:["품목을 다시 확인하세요. 고객은 선물 포장 머그를 지정했습니다.","Check the order line. The customer specified a gift-wrapped mug."],
  quantity:["수량을 다시 확인하세요. 고객이 취소하려는 머그는 한 개입니다.","Check the quantity. The customer asked to cancel one mug."],
  refund:["환불은 별도 확인이 필요합니다. 고객은 지금 환불을 보류해 달라고 했습니다.","Check separately before issuing a refund. The customer asked to wait."],
+ check_setting:["품목과 수량은 맞습니다. 수량을 줄이면 차액이 자동 환불되는지 먼저 확인하세요.","The item and quantity match. Check whether reducing the quantity would automatically refund the difference."],
+ automatic_refund:["이 설정에서는 수량을 줄이면 차액이 자동 환불됩니다. 환불을 보류하려면 지금은 수량을 변경하지 마세요.","With this setting, reducing the quantity automatically refunds the difference. To hold the refund, leave the quantity unchanged for now."],
  verify:["주문 기록을 다시 확인하세요.","Check the order record again."]};
 function render(){
  const proposed={orderId:order.id,version:order.version,lines:[{uid:select("item").value,quantity:Number(select("qty").value)}],refund:select("refund").value};
- const result=compareLineScope(order,approval,proposed);
+ const result=comparePaidQuantityEdit(order,approval,proposed,select("handling").value);
  let key=result.code;
  if(key==="confirm") key=proposed.lines[0].uid!=="gift"?"line":"quantity";
  if(key==="separate_refund") key="refund";
@@ -49,7 +55,7 @@ function language(lang){
  }
  select("ko").setAttribute("aria-pressed",String(lang==="ko"));select("en").setAttribute("aria-pressed",String(lang==="en"));render();
 }
-for(const id of ["item","qty","refund"])select(id).addEventListener("change",render);
+for(const id of ["item","qty","refund","handling"])select(id).addEventListener("change",render);
 for(const id of ["ko","en"])select(id).addEventListener("click",()=>language(id));
 const requested=new URLSearchParams(location.search).get("lang");
 language(requested==="en"||(!requested && !navigator.language.toLowerCase().startsWith("ko"))?"en":"ko");

@@ -57,6 +57,16 @@
     return {code: "matches", reason: "exact_line_scope_no_refund"};
   }
 
+  function comparePaidQuantityEdit(order, approved, proposed, refundHandling) {
+    const scope = compareLineScope(order, approved, proposed);
+    if (scope.code !== "matches" || refundHandling === "separate") return scope;
+    if (refundHandling === "automatic") {
+      return {code: "automatic_refund", reason: "quantity_reduction_refunds_difference"};
+    }
+    return {code: "check_setting", reason: "unverified_refund_handling"};
+  }
+
   root.compareLineScope = compareLineScope;
-  if (typeof module !== "undefined" && module.exports) module.exports = {compareLineScope};
+  root.comparePaidQuantityEdit = comparePaidQuantityEdit;
+  if (typeof module !== "undefined" && module.exports) module.exports = {compareLineScope, comparePaidQuantityEdit};
 })(globalThis);
