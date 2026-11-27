@@ -1,5 +1,6 @@
 "use strict";
 const required = ["sku", "product_type_en", "spec", "price_krw"];
+const priceKeys = ["sku", "price_krw"];
 const names = new Map([
   ["mounting bracket", "고정 브래킷"], ["cable sleeve", "케이블 슬리브"],
   ["desk grommet", "책상 전선 통과구(그로밋)"], ["storage bin", "부품 보관함"], ["cable clip", "케이블 클립"]
@@ -53,9 +54,13 @@ function catalogHeader(cells, requiredKeys) {
 function values(row, header) {
   return Object.fromEntries(header.map((key,i) => [key, (row[i] ?? "").trim()]));
 }
+function omittedColumns(cells, header, supported) {
+  return cells.flatMap((cell, index) =>
+    supported.includes(header[index]) ? [] : [cell.trim() || (index + 1) + "번째 열"]);
+}
 function indexPrices(text) {
   const [cells, ...rows] = parseCSV(text);
-  const header = catalogHeader(cells, ["sku","price_krw"]);
+  const header = catalogHeader(cells, priceKeys);
   const prices = new Map();
   for (let i=0; i<rows.length; i++) {
     const r = values(rows[i], header);
@@ -67,10 +72,11 @@ function indexPrices(text) {
     entries.push({row:i+1, sku:r.sku, price:r.price_krw});
     prices.set(key, entries);
   }
-  return prices;
+  return {prices, omitted: omittedColumns(cells, header, priceKeys)};
 }
 function convert(text, priceText) {
-  const prices = priceText == null ? null : indexPrices(priceText);
+  const priceTable = priceText == null ? null : indexPrices(priceText);
+  const prices = priceTable?.prices;
   const [cells, ...rows] = parseCSV(text);
   const header = catalogHeader(cells, required.slice(0,3));
   if (!prices && !header.includes("price_krw")) throw Error("품목표에 원화 판매가 열이 없습니다. 별도 가격표 CSV를 선택하면 변환합니다.");
@@ -80,7 +86,9 @@ function convert(text, priceText) {
     const key = r.sku.toLowerCase();
     counts.set(key, (counts.get(key) || 0) + 1);
   }
-  const output = [headers], review = [["CSV data row", "SKU", "확인할 내용"]];
+  const withVendor = header.includes("vendor") && records.some(r => r.vendor);
+  const outputHeaders = withVendor ? [...headers.slice(0,6), "Vendor", ...headers.slice(6)] : headers;
+  const output = [outputHeaders], review = [["CSV data row", "SKU", "확인할 내용"]];
   records.forEach((r,i) => {
     const reasons = [], key = r.sku.toLowerCase(), ko = names.get(r.product_type_en.toLowerCase());
     if (rows[i].length !== header.length) reasons.push("열 개수 확인");
@@ -88,6 +96,7 @@ function convert(text, priceText) {
     if (counts.get(key)>1) reasons.push("중복 SKU 전체 보류");
     if (!ko) reasons.push("한글 품명 검토");
     if (!r.spec || /[\r\n\t]/.test(r.spec) || /^[=+\-@]/.test(r.spec)) reasons.push("규격 확인");
+    if (r.vendor && (/[\r\n\t]/.test(r.vendor) || /^[=+\-@]/.test(r.vendor))) reasons.push("공급사명 확인");
     if (prices) {
       const entries = prices.get(key);
       if (!entries) reasons.push("가격표에 품번 없음");
@@ -101,7 +110,11 @@ function convert(text, priceText) {
     }
     if (!prices && !/^[1-9]\d{0,9}$/.test(r.price_krw)) reasons.push("원화 판매가 확인");
     if (reasons.length) review.push([i+1,r.sku,reasons.join(" / ")]);
-    else output.push([ko+" "+r.spec,"part-"+key,r.sku,"Title","Default Title",r.price_krw,"false","draft"]);
+    else {
+      const row = [ko+" "+r.spec,"part-"+key,r.sku,"Title","Default Title",r.price_krw];
+      if (withVendor) row.push(r.vendor);
+      output.push([...row, "false", "draft"]);
+    }
   });
   if (prices) {
     for (const [key, entries] of prices) {
@@ -109,6 +122,10 @@ function convert(text, priceText) {
       for (const entry of entries) review.push(["가격표 "+entry.row,entry.sku,"품목표에 품번 없음"]);
     }
   }
-  return {output,review};
+  const omitted = {
+    parts: omittedColumns(cells, header, [...required, "vendor"]),
+    prices: priceTable?.omitted || []
+  };
+  return {output,review,omitted};
 }
 if (typeof module !== "undefined") module.exports = {parseCSV,csv,convert,headers};

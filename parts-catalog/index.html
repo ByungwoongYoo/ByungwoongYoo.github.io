@@ -7,10 +7,11 @@
 <section><h2>파일 변환</h2>
 <p>신규 단일 상품을 원화 기준 Shopify 스토어에 올릴 때 쓰는 초안입니다. 연결된 상점은 없습니다. 가져오기 전에 판매자가 상품명과 가격을 확인하세요.</p>
 <label>품목표 CSV <input id="file" type="file" accept=".csv,text/csv"></label><br>
+<span class="note">상품 CSV에 공급사명을 넣으려면 품목표에 <code>Vendor</code> 열을 추가하세요.</span><br>
 <label>가격표 CSV (별도 파일이 있을 때) <input id="prices" type="file" accept=".csv,text/csv"></label> <button id="removePrices" type="button" hidden>가격표 빼기</button><br>
 <p class="note">별도 가격표에는 품목표의 모든 품번과 원화 판매가가 필요합니다. 판매가는 쉼표나 원 기호 없이 1~10자리 양의 정수로 적으세요(예: 4900).</p>
 <button id="example">예시 10행으로 실행</button> <a class="link" href="sample.csv" download>한 파일 예시</a> <a class="link" href="parts-example.csv" download>분리 예시 · 품목표</a> <a class="link" href="prices-example.csv" download>분리 예시 · 가격표</a>
-<p id="msg" role="status" aria-live="polite"></p><div id="out"></div>
+<p id="msg" role="status" aria-live="polite" style="overflow-wrap:anywhere"></p><div id="out"></div>
 <details><summary>처리하는 품목과 입력 항목</summary><p>고정 브래킷, 케이블 슬리브, 책상 전선 통과구(그로밋), 부품 보관함, 케이블 클립을 처리합니다. SKU가 중복되면 해당 행은 모두 보류합니다.</p><code>sku, product_type_en, spec, price_krw</code><p>한글 열 이름은 <code>품번, 영문 품목, 규격, 판매가(원)</code>으로 적어도 됩니다. 가격표를 따로 쓰면 품목표에는 판매가를 생략하고, 가격표에 품번과 판매가(원)를 넣으세요. 두 파일의 가격이 다르거나 가격표에 같은 품번이 여러 번 나오면 확인 목록에 표시합니다.</p><p>금액은 판매자가 정한 원화 정수로 입력하세요. 파일은 현재 브라우저에서만 읽습니다.</p></details></section>
 <p><a href="https://github.com/ByungwoongYoo/ByungwoongYoo.github.io/issues/new?title=%5Bparts-catalog%5D%20" rel="noreferrer">GitHub에 사용 후기나 오류 남기기</a><br><span class="note">작성한 글은 공개됩니다. 품목표·가격표 파일이나 거래처 정보는 올리지 마세요.</span></p>
 <a href="https://help.shopify.com/en/manual/products/import-export/using-csv">Shopify 상품 CSV 형식</a></main>
@@ -24,8 +25,12 @@ function download(name, content, type) {
 function show(text, prices) {
  byId("out").replaceChildren();
  try {
-   const {output, review}=convert(text, prices);
-   byId("msg").textContent="상품 초안 "+(output.length-1)+"행 · 확인 목록 "+(review.length-1)+"건";
+   const {output, review, omitted}=convert(text, prices);
+   const notices=["상품 초안 "+(output.length-1)+"행 · 확인 목록 "+(review.length-1)+"건"];
+   for (const [label,columns] of [["품목표",omitted.parts],["가격표",omitted.prices]]) {
+     if(columns.length) notices.push("상품 CSV에 담지 않은 "+label+" 열 ("+columns.join(", ")+")");
+   }
+   byId("msg").textContent=notices.join(" · ");
    for (const [label,name,rows] of [["상품 CSV 받기","products-draft.csv",output],["확인 목록 받기","review.csv",review]]) {
      const btn=document.createElement("button");btn.textContent=label;btn.disabled=rows.length<2;btn.onclick=()=>download(name,csv(rows),"text/csv;charset=utf-8");byId("out").append(btn);
    }
