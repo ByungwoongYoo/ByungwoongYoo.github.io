@@ -59,7 +59,19 @@
 
   function comparePaidQuantityEdit(order, approved, proposed, refundHandling) {
     const scope = compareLineScope(order, approved, proposed);
-    if (scope.code !== "matches" || refundHandling === "separate") return scope;
+    if (scope.code !== "matches") return scope;
+    const currentLines = new Map(order.line_items.map(line => [line.uid, line]));
+    for (const selected of proposed.lines) {
+      const current = currentLines.get(selected.uid);
+      const editable = current.editableQuantity;
+      if (!Number.isSafeInteger(editable) || editable < 0 || editable > wholeUnits(current)) {
+        return {code: "verify", reason: "editable_quantity_unknown"};
+      }
+      if (wholeUnits(selected) > editable) {
+        return {code: "verify", reason: "exceeds_editable_quantity"};
+      }
+    }
+    if (refundHandling === "separate") return scope;
     if (refundHandling === "automatic") {
       return {code: "automatic_refund", reason: "quantity_reduction_refunds_difference"};
     }

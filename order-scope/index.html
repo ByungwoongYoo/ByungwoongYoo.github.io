@@ -16,6 +16,8 @@
 <label><span lang="ko">품목</span><span lang="en">Order line</span><select id="item"><option value="plain" data-en="Plain packaging">일반 포장 머그</option><option value="gift" data-en="Gift-wrapped">선물 포장 머그</option></select></label>
 <label><span lang="ko">취소 수량</span><span lang="en">Quantity to cancel</span><select id="qty"><option>1</option><option>2</option></select></label>
 <label><span lang="ko">환불</span><span lang="en">Refund</span><select id="refund"><option value="none" data-en="Hold refund">환불 보류</option><option value="partial" data-en="Issue a partial refund">부분 환불</option></select></label>
+<label class="store-setting"><span lang="ko">선물 포장 머그 중 지금 취소할 수 있는 수량</span><span lang="en">Gift-wrapped mugs still eligible for cancellation</span>
+<select id="editable"><option value="2" data-en="2 (neither has shipped)">2개 (아직 출고 전)</option><option value="1" data-en="1 (one has shipped)">1개 (한 개 출고)</option><option value="0" data-en="0 (both have shipped)">0개 (두 개 모두 출고)</option><option value="unknown" data-en="Not checked yet">아직 확인하지 않음</option></select></label>
 <label class="store-setting"><span lang="ko">수량을 줄일 때 적용되는 환불 방식</span><span lang="en">Refund behavior when quantity decreases</span>
 <select id="handling"><option value="unknown" data-en="Setting unknown" selected>설정 확인 전</option><option value="automatic" data-en="Refund the difference automatically">차액 자동 환불</option><option value="separate" data-en="Handle refunds separately">환불 별도 처리</option></select></label>
 </fieldset><div role="status" aria-live="polite" class="decision" id="decision"></div>
@@ -24,10 +26,10 @@
 <p><span lang="ko">Order Editing에서는 고객이 수량을 줄여 주문 금액이 낮아지면 변경 사항을 저장할 때 차액을 자동 환불합니다. Cleverific에서는 담당자가 저장 전에 이번 변경의 자동 환불을 끌 수 있습니다.</span><span lang="en">In Order Editing, when a shopper saves a quantity change that lowers the order total, the app automatically issues a refund for the difference. In Cleverific, the operator can turn off automatic refunds for that edit before saving.</span> <a href="https://docs.orderediting.com/en/articles/14153541-order-downgrades"><span lang="ko">Order Editing 수량 변경 안내</span><span lang="en">Order Editing quantity changes</span></a> · <a href="https://support.cleverific.com/preventing-cleverific-from-automatically-issuing-a-refund-u0zvj"><span lang="ko">Cleverific 환불 설정</span><span lang="en">Cleverific refund setting</span></a></p>
 <p><span lang="ko">2021년 Square 판매자는 잘못된 품목을 취소한 뒤 복구 방법을 물었습니다. 고객 요청에 따라 환불은 보류한 상태였습니다. 당시 담당자는 새 주문을 만드는 방법을 안내했습니다. 위 머그 예시는 이 제보를 바탕으로 만든 별도의 가상 주문입니다.</span><span lang="en">In 2021, a Square seller asked how to restore items they had cancelled by mistake. The customer had asked them to hold the refund. A community moderator suggested creating a new order. The mug order above is fictional.</span> <a href="https://community.squareup.com/t5/Archived-Discussions-Read-Only/Cancelling-Items-In-Online-Order/m-p/259461/highlight/true"><span lang="ko">판매자 제보</span><span lang="en">Seller report</span></a></p>
 <p><span lang="ko">다른 판매자는 WooCommerce의 PayPal 결제 플러그인에서 부분 환불 후 주문 상태가 ‘환불됨’으로 바뀌고 고객에게 메일이 발송됐다고 보고했습니다. 판매자는 PayPal에서 전액이 환불되지는 않았다고 확인했습니다. 고객에게 안내할 환불액은 결제사 거래 기록에서 확인하세요.</span><span lang="en">A WooCommerce seller issued a partial refund through a PayPal plugin. The seller reported that the order was marked “Refunded” and an email was sent to the customer. The seller said PayPal had not refunded the full amount. Check the payment record before telling the customer how much was refunded.</span> <a href="https://wordpress.org/support/topic/partial-refund-causes-full-refund/"><span lang="ko">판매자 제보</span><span lang="en">Seller report</span></a> · <a href="https://woocommerce.com/document/woocommerce-refunds/"><span lang="ko">WooCommerce 환불 안내</span><span lang="en">WooCommerce refund guide</span></a></p>
+<p><a href="https://shopify.dev/docs/api/admin-graphql/2026-10/objects/CalculatedLineItem#field-CalculatedLineItem.fields.editableQuantity"><span lang="ko">Shopify 주문에서 수정 가능한 수량</span><span lang="en">Editable quantity on a Shopify order</span></a></p>
 </details></main>
-<script src="line_scope.js?v=b98069710078"></script><script>
+<script src="line_scope.js?v=de07bda77201"></script><script>
 const select=id=>document.getElementById(id);
-const order={id:"demo",version:1,line_items:[{uid:"gift",quantity:"2"},{uid:"plain",quantity:"2"}]};
 const approval={orderId:"demo",version:1,lines:[{uid:"gift",quantity:1}],refund:"none"};
 const messages={
  matches:["고객 요청과 일치합니다. 선물 포장 머그 한 개만 취소하고 환불은 보류합니다.","Matches the request. Cancel one gift-wrapped mug and hold the refund."],
@@ -36,13 +38,21 @@ const messages={
  refund:["환불은 별도 확인이 필요합니다. 고객은 지금 환불을 보류해 달라고 했습니다.","Check separately before issuing a refund. The customer asked to wait."],
  check_setting:["품목과 수량은 맞습니다. 수량을 줄이면 차액이 자동 환불되는지 먼저 확인하세요.","The item and quantity match. Check whether reducing the quantity would automatically refund the difference."],
  automatic_refund:["이 설정에서는 수량을 줄이면 차액이 자동 환불됩니다. 환불을 보류하려면 지금은 수량을 변경하지 마세요.","With this setting, reducing the quantity automatically refunds the difference. To hold the refund, leave the quantity unchanged for now."],
+ exceeds_editable_quantity:["선물 포장 머그 두 개가 모두 출고됐습니다. 주문 수량을 줄이는 방법으로는 한 개를 취소할 수 없습니다.","Both gift-wrapped mugs have shipped. You can’t remove one by editing the order quantity."],
+ editable_quantity_unknown:["선물 포장 머그를 지금 몇 개 취소할 수 있는지 주문 기록에서 먼저 확인하세요.","Check the order record to see how many gift-wrapped mugs can still be removed."],
  verify:["주문 기록을 다시 확인하세요.","Check the order record again."]};
 function render(){
+ const availability=select("editable").value;
+ const order={id:"demo",version:1,line_items:[
+   {uid:"gift",quantity:"2",editableQuantity:availability==="unknown"?null:Number(availability)},
+   {uid:"plain",quantity:"2",editableQuantity:2}
+ ]};
  const proposed={orderId:order.id,version:order.version,lines:[{uid:select("item").value,quantity:Number(select("qty").value)}],refund:select("refund").value};
  const result=comparePaidQuantityEdit(order,approval,proposed,select("handling").value);
  let key=result.code;
  if(key==="confirm") key=proposed.lines[0].uid!=="gift"?"line":"quantity";
  if(key==="separate_refund") key="refund";
+ if(key==="verify" && Object.hasOwn(messages,result.reason)) key=result.reason;
  const box=select("decision");box.dataset.code=result.code;
  box.textContent=(messages[key]||messages.verify)[document.documentElement.lang==="en"?1:0];
 }
@@ -55,7 +65,7 @@ function language(lang){
  }
  select("ko").setAttribute("aria-pressed",String(lang==="ko"));select("en").setAttribute("aria-pressed",String(lang==="en"));render();
 }
-for(const id of ["item","qty","refund","handling"])select(id).addEventListener("change",render);
+for(const id of ["item","qty","refund","handling","editable"])select(id).addEventListener("change",render);
 for(const id of ["ko","en"])select(id).addEventListener("click",()=>language(id));
 const requested=new URLSearchParams(location.search).get("lang");
 language(requested==="en"||(!requested && !navigator.language.toLowerCase().startsWith("ko"))?"en":"ko");
