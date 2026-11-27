@@ -12,6 +12,7 @@
 <button id="example">예시 10행으로 실행</button> <a class="link" href="sample.csv" download>한 파일 예시</a> <a class="link" href="parts-example.csv" download>분리 예시 · 품목표</a> <a class="link" href="prices-example.csv" download>분리 예시 · 가격표</a>
 <p id="msg" role="status" aria-live="polite"></p><div id="out"></div>
 <details><summary>처리하는 품목과 입력 항목</summary><p>고정 브래킷, 케이블 슬리브, 책상 전선 통과구(그로밋), 부품 보관함, 케이블 클립을 처리합니다. SKU가 중복되면 해당 행은 모두 보류합니다.</p><code>sku, product_type_en, spec, price_krw</code><p>한글 열 이름은 <code>품번, 영문 품목, 규격, 판매가(원)</code>으로 적어도 됩니다. 가격표를 따로 쓰면 품목표에는 판매가를 생략하고, 가격표에 품번과 판매가(원)를 넣으세요. 두 파일의 가격이 다르거나 가격표에 같은 품번이 여러 번 나오면 확인 목록에 표시합니다.</p><p>금액은 판매자가 정한 원화 정수로 입력하세요. 파일은 현재 브라우저에서만 읽습니다.</p></details></section>
+<p><a href="https://github.com/ByungwoongYoo/ByungwoongYoo.github.io/issues/new?title=%5Bparts-catalog%5D%20" rel="noreferrer">GitHub에 사용 후기나 오류 남기기</a><br><span class="note">작성한 글은 공개됩니다. 품목표·가격표 파일이나 거래처 정보는 올리지 마세요.</span></p>
 <a href="https://help.shopify.com/en/manual/products/import-export/using-csv">Shopify 상품 CSV 형식</a></main>
 <script src="catalog.js"></script><script>
 const sampleText = "sku,product_type_en,spec,price_krw\nCB-10,cable sleeve,10 mm,4900\nMB-20,mounting bracket,20 × 30 mm,6500\nDG-50,desk grommet,50 mm,3500\nSB-04,storage bin,4 L,8900\nCC-12,cable clip,12 mm,2800\nRT-22,retainer,22 mm,4200\nCB-30,cable sleeve,30 mm,\nMB-24,mounting bracket,24 mm,7200\nmb-24,mounting bracket,24 mm,6900\nSB-12,storage bin,12 L,12.50 USD";
