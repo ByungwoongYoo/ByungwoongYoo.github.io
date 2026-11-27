@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'"><title>부품 카탈로그 무료 변환</title>
+<style>
+:root{font:16px/1.65 system-ui,sans-serif;color:#172d32;background:#f6f7f2}main{max-width:820px;margin:auto;padding:4vh 5vw}h1{font-size:clamp(32px,5vw,54px);line-height:1.15;letter-spacing:-.055em}h2{font-size:21px;margin-top:0}section{background:white;border:1px solid #d1d9d3;padding:20px 24px;margin:18px 0;border-radius:9px}button,.link{font:inherit;display:inline-block;border:1px solid #395855;color:#103c38;background:#f1f6f2;border-radius:5px;text-decoration:none;padding:6px 12px;cursor:pointer;margin:4px 4px 4px 0}button:disabled{opacity:.5;cursor:default}input{max-width:100%}summary{cursor:pointer}#msg{font-weight:650}.note{font-size:.9rem;color:#425355}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.4em;border-bottom:1px solid #ddd}thead th{white-space:nowrap}</style>
+<main><h1>부품 카탈로그를<br>쇼핑몰 상품 CSV로</h1>
+<p>등록된 영문 품목명 5종을 한국어로 바꾸고 입력한 규격을 상품명에 붙입니다. 한글 품명을 확인할 수 없거나 원화 판매가가 빠진 행은 따로 모읍니다.</p>
+<section><h2>파일 변환</h2>
+<p>신규 단일 상품을 원화 기준 Shopify 스토어에 올릴 때 쓰는 초안입니다. 연결된 상점은 없습니다. 가져오기 전에 판매자가 상품명과 가격을 확인하세요.</p>
+<label>원본 CSV 선택 <input id="file" type="file" accept=".csv,text/csv"></label><br>
+<button id="example">예시 10행으로 실행</button> <a class="link" href="sample.csv" download>입력 예시 내려받기</a>
+<p id="msg" role="status" aria-live="polite"></p><div id="out"></div>
+<details><summary>처리하는 품목과 입력 항목</summary><p>고정 브래킷, 케이블 슬리브, 책상 전선 통과구(그로밋), 부품 보관함, 케이블 클립을 처리합니다. SKU가 중복되면 해당 행은 모두 보류합니다.</p><code>sku, product_type_en, spec, price_krw</code><p>금액은 판매자가 정한 원화 정수로 입력하세요. 파일은 현재 브라우저에서만 읽습니다.</p></details></section>
+<a href="https://help.shopify.com/en/manual/products/import-export/using-csv">Shopify 상품 CSV 형식</a></main>
+<script src="catalog.js"></script><script>
+const sampleText = "sku,product_type_en,spec,price_krw\nCB-10,cable sleeve,10 mm,4900\nMB-20,mounting bracket,20 × 30 mm,6500\nDG-50,desk grommet,50 mm,3500\nSB-04,storage bin,4 L,8900\nCC-12,cable clip,12 mm,2800\nRT-22,retainer,22 mm,4200\nCB-30,cable sleeve,30 mm,\nMB-24,mounting bracket,24 mm,7200\nmb-24,mounting bracket,24 mm,6900\nSB-12,storage bin,12 L,12.50 USD";
+const byId = id => document.getElementById(id);
+function download(name, content, type) {
+ const url = URL.createObjectURL(new Blob([content],{type}));
+ const a=document.createElement('a'); a.href=url; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function show(text) {
+ byId("out").replaceChildren();
+ try {
+   const {output, review}=convert(text);
+   byId("msg").textContent="상품 초안 "+(output.length-1)+"행 · 확인 필요 "+(review.length-1)+"행";
+   for (const [label,name,rows] of [["상품 CSV 받기","products-draft.csv",output],["확인 목록 받기","review.csv",review]]) {
+     const btn=document.createElement("button");btn.textContent=label;btn.onclick=()=>download(name,csv(rows),"text/csv;charset=utf-8");byId("out").append(btn);
+   }
+   if(review.length>21){const p=document.createElement("p");p.textContent="확인 목록의 첫 20행만 표시합니다. 전체 목록은 CSV로 받을 수 있습니다.";byId("out").append(p);}
+   if(review.length>1){const table=document.createElement("table");
+     review.slice(0,21).forEach((row,i)=>{const tr=table.insertRow();row.forEach(value=>{const c=document.createElement(i?"td":"th");c.textContent=value;tr.append(c);});});byId("out").append(table);}
+ } catch(error){byId("msg").textContent=error.message;}
+}
+byId("example").onclick=()=>show(sampleText);
+byId("file").onchange=async e=>{const file=e.target.files[0];if(!file)return;
+ if(file.size>2*1024*1024){byId("out").replaceChildren();byId("msg").textContent="파일이 큽니다. 2 MB 이하의 CSV로 나눠 주세요.";return;}
+ try{show(await file.text());}catch{byId("out").replaceChildren();byId("msg").textContent="파일을 읽을 수 없습니다. UTF-8 CSV 파일을 다시 선택해 주세요.";}};
+</script></html>
